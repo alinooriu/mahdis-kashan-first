@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    --font-body: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Mahdis Kashan Logo Color System */
+    --brand-canvas: #F7F2E7;
+    --brand-surface: #EFE6D5;
+    --brand-circle: #E2D3BA;
+    --brand-maroon: #4A0D0E;
+    --brand-maroon-hover: #631618;
+    --brand-amber: #D97A2B;
+    --brand-amber-hover: #BC631B;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    color: #4A0D0E;
+    background-color: #F7F2E7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

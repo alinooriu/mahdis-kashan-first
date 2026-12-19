@@ -1,0 +1,6 @@
+{
+  "name": "Saray Atelier — Hand-Knotted Persian Carpets",
+  "description": "Curated museum-grade hand-knotted Persian carpets from Bakhtiari, Tabriz, Kashan, Isfahan, and Qom ateliers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
