@@ -4,6 +4,7 @@
  */
 
 import {useEffect, useMemo, useState} from 'react';
+import {useProducts} from './hooks/useProducts';
 import {CARPETS} from './data/carpets';
 import type {Carpet, CarpetReview, CartItem, OrderRecord} from './types/carpet';
 import {Navbar} from './components/Navbar';
@@ -35,9 +36,31 @@ function readStorage<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [catalog, setCatalog] = useState<Carpet[]>(CARPETS);
-  const [heroCarpetId, setHeroCarpetId] = useState<string>(CARPETS[0].id);
   const [selectedCategory, setSelectedCategory] = useState<string>('همه');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  /* ── Products from WooCommerce (falls back to local data) ───────── */
+  const {products: wcProducts, loading: productsLoading} = useProducts({
+    category: selectedCategory,
+    search: searchQuery,
+  });
+
+  /* Merge WC products with local reviews (reviews live locally for now) */
+  const [catalog, setCatalog] = useState<Carpet[]>(CARPETS);
+
+  useEffect(() => {
+    if (!productsLoading && wcProducts.length > 0) {
+      /* Preserve any locally-added reviews when WC data arrives */
+      setCatalog((prev) =>
+        wcProducts.map((wp) => {
+          const local = prev.find((p) => p.id === wp.id);
+          return local ? {...wp, reviews: local.reviews, reviewCount: local.reviewCount} : wp;
+        })
+      );
+    }
+  }, [wcProducts, productsLoading]);
+
+  const [heroCarpetId, setHeroCarpetId] = useState<string>(CARPETS[0].id);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     readStorage<CartItem[]>(STORAGE_KEYS.CART, [])
@@ -56,30 +79,18 @@ export default function App() {
   const [isConciergeOpen, setIsConciergeOpen] = useState(false);
   const [isCustomOrderOpen, setIsCustomOrderOpen] = useState(false);
 
+  /* Persist to localStorage */
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cartItems));
-    } catch {
-      // Ignore storage quota errors
-    }
+    try { window.localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cartItems)); } catch {}
   }, [cartItems]);
-
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlistIds));
-    } catch {
-      // Ignore storage quota errors
-    }
+    try { window.localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlistIds)); } catch {}
   }, [wishlistIds]);
-
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
-    } catch {
-      // Ignore storage quota errors
-    }
+    try { window.localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders)); } catch {}
   }, [orders]);
 
+  /* Escape key closes all modals */
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -95,7 +106,7 @@ export default function App() {
   }, []);
 
   const heroCarpet = useMemo(
-    () => catalog.find((c) => c.id === heroCarpetId) ?? catalog[0],
+    () => catalog.find((c) => c.id === heroCarpetId) ?? catalog[0] ?? CARPETS[0],
     [catalog, heroCarpetId]
   );
 
@@ -182,6 +193,7 @@ export default function App() {
       />
 
       <main className="flex-1">
+        {/* Hero: always show — uses catalog which starts with local data */}
         <HeroShowcase
           carpets={catalog}
           activeCarpet={heroCarpet}
@@ -203,6 +215,8 @@ export default function App() {
           onInspectCarpet={(c) => setInspectedCarpetId(c.id)}
           onPreviewInHero={(c) => setHeroCarpetId(c.id)}
           onOpenCustomOrder={() => setIsCustomOrderOpen(true)}
+          isLoading={productsLoading}
+          onSearchChange={setSearchQuery}
         />
 
         <StorySection

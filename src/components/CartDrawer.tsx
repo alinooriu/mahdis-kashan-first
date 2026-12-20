@@ -41,6 +41,8 @@ export const CartDrawer: FC<CartDrawerProps> = ({
   >('پرداخت نقدی و اینترنتی');
   const [installmentMonths, setInstallmentMonths] = useState<6 | 12>(6);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -55,9 +57,11 @@ export const CartDrawer: FC<CartDrawerProps> = ({
   const downPayment = Math.round(total * 0.3);
   const monthlyInstallment = Math.round((total - downPayment) / installmentMonths);
 
-  const handleCheckoutSubmit = (e: FormEvent) => {
+  const handleCheckoutSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!customerName.trim() || !email.trim() || !address.trim()) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
 
     const order: OrderRecord = {
       orderId: `MK-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -77,12 +81,23 @@ export const CartDrawer: FC<CartDrawerProps> = ({
       totalToman: total,
     };
 
+    try {
+      await fetch('/api/order', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(order),
+      });
+    } catch {
+      /* Server unavailable in dev without back-end — continue anyway */
+    }
+
     onCompleteOrder(order);
     setConfirmedOrder(order);
     setStep('confirmed');
     setCustomerName('');
     setEmail('');
     setAddress('');
+    setIsSubmitting(false);
   };
 
   const handleClose = () => {
@@ -432,13 +447,21 @@ export const CartDrawer: FC<CartDrawerProps> = ({
                 ادامه و انتخاب روش پرداخت (نقدی یا اقساطی)
               </button>
             ) : (
-              <button
-                type="submit"
-                form="checkout-form"
-                className="w-full py-3.5 rounded-full bg-[#D97A2B] hover:bg-[#BC631B] text-white text-sm font-bold transition-colors cursor-pointer"
-              >
-                تایید و ثبت نهایی سفارش
-              </button>
+              <div className="space-y-2">
+                {submitError && (
+                  <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl border border-red-200">
+                    {submitError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  form="checkout-form"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-full bg-[#D97A2B] hover:bg-[#BC631B] text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? 'در حال ثبت سفارش...' : 'تایید و ثبت نهایی سفارش'}
+                </button>
+              </div>
             )}
           </div>
         )}

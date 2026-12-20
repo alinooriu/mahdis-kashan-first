@@ -1,4 +1,4 @@
-import {useMemo, useState, type FC} from 'react';
+import {useMemo, useState, useEffect, type FC} from 'react';
 import {Check, Eye, Heart, Ruler, Search, ShoppingCart} from 'lucide-react';
 import {formatToman, PRODUCT_CATEGORIES} from '../data/carpets';
 import type {Carpet} from '../types/carpet';
@@ -14,6 +14,8 @@ interface CollectionSectionProps {
   onInspectCarpet: (carpet: Carpet) => void;
   onPreviewInHero: (carpet: Carpet) => void;
   onOpenCustomOrder: () => void;
+  isLoading?: boolean;
+  onSearchChange?: (query: string) => void;
 }
 
 export const CollectionSection: FC<CollectionSectionProps> = ({
@@ -26,10 +28,20 @@ export const CollectionSection: FC<CollectionSectionProps> = ({
   onInspectCarpet,
   onPreviewInHero,
   onOpenCustomOrder,
+  isLoading = false,
+  onSearchChange,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'size'>('featured');
   const [addedId, setAddedId] = useState<string | null>(null);
+
+  /* Notify parent when search changes (for server-side filtering via API) */
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      onSearchChange?.(searchQuery);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, onSearchChange]);
 
   const filterTabs = ['همه', ...PRODUCT_CATEGORIES];
 
@@ -156,7 +168,20 @@ export const CollectionSection: FC<CollectionSectionProps> = ({
         </div>
 
         {/* Product Grid */}
-        {filteredProducts.length === 0 ? (
+        {isLoading ? (
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {Array.from({length: 6}).map((_, i) => (
+              <div key={i} className="rounded-2xl overflow-hidden border border-[#4A0D0E]/12 bg-[#FDFBF7] animate-pulse">
+                <div className="bg-[#EFE6D5] aspect-[4/3.6]" />
+                <div className="p-6 space-y-3">
+                  <div className="h-3 bg-[#EFE6D5] rounded w-2/3" />
+                  <div className="h-4 bg-[#EFE6D5] rounded w-full" />
+                  <div className="h-3 bg-[#EFE6D5] rounded w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="py-16 text-center">
             <p className="font-display text-lg font-bold text-[#4A0D0E]">
               محصولی با این فیلتر یافت نشد

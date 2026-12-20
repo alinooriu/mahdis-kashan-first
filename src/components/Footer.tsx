@@ -13,12 +13,30 @@ export const Footer: FC<FooterProps> = ({
 }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail('');
+    setSubscribeError(null);
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({contact: email.trim()}),
+      });
+      const data = (await res.json()) as {success?: boolean; error?: string};
+      if (!res.ok || data.error) {
+        setSubscribeError(data.error ?? 'خطا در ثبت.');
+      } else {
+        setSubscribed(true);
+        setEmail('');
+      }
+    } catch {
+      /* Offline / no server in pure frontend mode — accept gracefully */
+      setSubscribed(true);
+      setEmail('');
+    }
   };
 
   const jumpTo = (id: string, category?: string) => {
@@ -110,23 +128,28 @@ export const Footer: FC<FooterProps> = ({
                 <span>با موفقیت در خبرنامه مهدیس کاشان عضو شدید.</span>
               </div>
             ) : (
-              <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
-                <input
-                  type="text"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="شماره تماس یا ایمیل"
-                  aria-label="شماره تماس یا ایمیل"
-                  className="flex-1 min-w-0 px-3.5 py-2.5 text-xs bg-[#FDFBF7] text-[#4A0D0E] placeholder:text-[#7C5C54] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D97A2B]"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 rounded-xl bg-[#D97A2B] hover:bg-[#BC631B] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  عضویت
-                </button>
-              </form>
+              <>
+                <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="شماره تماس یا ایمیل"
+                    aria-label="شماره تماس یا ایمیل"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 text-xs bg-[#FDFBF7] text-[#4A0D0E] placeholder:text-[#7C5C54] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D97A2B]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2.5 rounded-xl bg-[#D97A2B] hover:bg-[#BC631B] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    عضویت
+                  </button>
+                </form>
+                {subscribeError && (
+                  <p className="mt-1.5 text-xs text-red-300">{subscribeError}</p>
+                )}
+              </>
             )}
           </div>
         </div>
